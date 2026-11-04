@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Water Reminder</string>
+    <string name="channel_name">Water reminders</string>
+    <string name="notif_title">Time for some water</string>
+    <string name="notif_text">Take a few sips and stay hydrated.</string>
+    <string name="status_on">Reminders are on</string>
+    <string name="status_off">Reminders are off</string>
+    <string name="action_turn_on">Turn on reminders</string>
+    <string name="action_turn_off">Turn off reminders</string>
+    <string name="schedule">Every %1$d minutes between %2$02d:00 and %3$02d:00.</string>
+    <string name="privacy">This app stores nothing, has no network access, and is excluded from backups.</string>
+    <string name="notif_denied">Notifications are blocked for this app. Enable them in system settings to receive reminders.</string>
+</resources>
