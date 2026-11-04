@@ -23,16 +23,16 @@ with privacy and security as the point.
 Edit `app/src/main/java/app/waterreminder/Config.kt` (`INTERVAL_MINUTES`, `START_HOUR`, `END_HOUR`) and rebuild.
 
 ## Building
-Requires JDK 17 and the Android SDK (platform 34).
+Requires JDK 17, Gradle 8.14+ and the Android SDK (platform 34).
 
-    ./gradlew assembleDebug       # quick install for testing
-    ./gradlew assembleRelease     # signed release, see below
+    gradle assembleDebug       # quick install for testing
+    gradle assembleRelease     # signed release, see below
 
 Or let GitHub build it: push, then download the `water-reminder-apk` artifact from the Actions run.
 
 ### Signed release (recommended for daily use)
     keytool -genkeypair -v -keystore release.jks -alias water -keyalg RSA -keysize 4096 -validity 10000
-    WR_KEYSTORE=$PWD/release.jks WR_KEYSTORE_PASSWORD=... WR_KEY_ALIAS=water WR_KEY_PASSWORD=... ./gradlew assembleRelease
+    WR_KEYSTORE=$PWD/release.jks WR_KEYSTORE_PASSWORD=... WR_KEY_ALIAS=water WR_KEY_PASSWORD=... gradle assembleRelease
 
 Keep the keystore private and out of git (it's in `.gitignore`). For CI signing, add repo secrets
 `WR_KEYSTORE_BASE64` (`base64 -w0 release.jks`), `WR_KEYSTORE_PASSWORD`, `WR_KEY_ALIAS`, `WR_KEY_PASSWORD`.

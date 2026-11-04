@@ -18,12 +18,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
 
       - name: Lint
-        run: ./gradlew lintDebug
+        run: gradle lintDebug
 
       - name: Build debug APK (unsigned-for-release, installable for testing)
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       # Optional: signed release build. Add repo secrets WR_KEYSTORE_BASE64,
       # WR_KEYSTORE_PASSWORD, WR_KEY_ALIAS, WR_KEY_PASSWORD to enable.
@@ -36,7 +38,7 @@ jobs:
           WR_KEYSTORE_BASE64: ${{ secrets.WR_KEYSTORE_BASE64 }}
         run: |
           echo "$WR_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          WR_KEYSTORE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
+          WR_KEYSTORE="$RUNNER_TEMP/release.jks" gradle assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
