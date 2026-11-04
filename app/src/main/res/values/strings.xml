@@ -3,11 +3,33 @@
     <string name="channel_name">Water reminders</string>
     <string name="notif_title">Time for some water</string>
     <string name="notif_text">Take a few sips and stay hydrated.</string>
+    <string name="notif_after_lunch">Lunch is done. Have a glass of water.</string>
+    <string name="notif_after_dinner">Dinner is done. Have a glass of water.</string>
+    <string name="notif_custom">Your scheduled water reminder.</string>
     <string name="status_on">Reminders are on</string>
     <string name="status_off">Reminders are off</string>
     <string name="action_turn_on">Turn on reminders</string>
     <string name="action_turn_off">Turn off reminders</string>
-    <string name="schedule">Every %1$d minutes between %2$02d:00 and %3$02d:00.</string>
-    <string name="privacy">This app stores nothing, has no network access, and is excluded from backups.</string>
     <string name="notif_denied">Notifications are blocked for this app. Enable them in system settings to receive reminders.</string>
+
+    <string name="section_hours">Active hours</string>
+    <string name="from">From</string>
+    <string name="to">to</string>
+    <string name="section_interval">Reminder spacing</string>
+    <string name="interval_value">Every %1$s</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_short">%1$d h</string>
+    <string name="hours_minutes_short">%1$d h %2$d min</string>
+    <string name="section_meals">Meals</string>
+    <string name="meals_hint">No regular reminders during a meal. You get one when it ends.</string>
+    <string name="lunch">Lunch</string>
+    <string name="dinner">Dinner</string>
+    <string name="section_custom">Extra reminders</string>
+    <string name="custom_hint">Fire daily at the time you pick, whatever the hours or meals above.</string>
+    <string name="custom_none">None yet</string>
+    <string name="add_reminder">Add a reminder time</string>
+    <string name="remove">Remove</string>
+    <string name="bad_range">The end must be after the start.</string>
+    <string name="too_many">You can add up to %1$d extra reminders.</string>
+    <string name="privacy">Only these schedule settings are saved, on this phone. No history, no network, excluded from backups.</string>
 </resources>

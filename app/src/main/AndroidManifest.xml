@@ -4,6 +4,12 @@
     <!-- Deliberately NO INTERNET permission: the app cannot talk to the network. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Exact alarms so a reminder set for 1:30 PM fires at 1:30 PM. Granted automatically
+         (alarm-type app); on Android 12 and below SCHEDULE_EXACT_ALARM is granted by default. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
 
     <application
         android:allowBackup="false"
