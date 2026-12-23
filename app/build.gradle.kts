@@ -49,4 +49,7 @@ android {
     }
 }
 
-// Intentionally no third-party dependencies: smaller attack surface, nothing to audit.
+// Intentionally no third-party runtime dependencies: smaller attack surface, nothing to audit.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
