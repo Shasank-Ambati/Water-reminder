@@ -6,10 +6,12 @@ import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +25,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -59,11 +62,14 @@ class MainActivity : Activity() {
     private data class Palette(
         val bg: Int,
         val card: Int,
+        val cardHero: Int,
         val cardBorder: Int,
+        val divider: Int,
         val text: Int,
         val textDim: Int,
         val accent: Int,
         val accentSoft: Int,
+        val accentMid: Int,
         val success: Int,
         val successSoft: Int,
         val warning: Int,
@@ -72,6 +78,7 @@ class MainActivity : Activity() {
         val buttonBg: Int,
         val buttonText: Int,
         val trackBg: Int,
+        val ripple: Int,
     )
 
     private fun palette(): Palette {
@@ -79,39 +86,47 @@ class MainActivity : Activity() {
             Configuration.UI_MODE_NIGHT_YES
         return if (dark) {
             Palette(
-                bg = Color.parseColor("#0B1220"),
-                card = Color.parseColor("#131E33"),
-                cardBorder = Color.parseColor("#22324F"),
-                text = Color.parseColor("#F1F5F9"),
+                bg = Color.parseColor("#090E1A"),
+                card = Color.parseColor("#111A2E"),
+                cardHero = Color.parseColor("#12213B"),
+                cardBorder = Color.parseColor("#1E2D4A"),
+                divider = Color.parseColor("#1D2B44"),
+                text = Color.parseColor("#F8FAFC"),
                 textDim = Color.parseColor("#94A3B8"),
                 accent = Color.parseColor("#38BDF8"),
-                accentSoft = Color.parseColor("#10344A"),
+                accentSoft = Color.parseColor("#10334C"),
+                accentMid = Color.parseColor("#0284C7"),
                 success = Color.parseColor("#34D399"),
                 successSoft = Color.parseColor("#0E3A2F"),
                 warning = Color.parseColor("#FBBF24"),
                 warningSoft = Color.parseColor("#3B2B10"),
                 danger = Color.parseColor("#F87171"),
-                buttonBg = Color.parseColor("#1E293B"),
+                buttonBg = Color.parseColor("#1B2840"),
                 buttonText = Color.parseColor("#E2E8F0"),
-                trackBg = Color.parseColor("#1E293B"),
+                trackBg = Color.parseColor("#1B2840"),
+                ripple = Color.parseColor("#33FFFFFF"),
             )
         } else {
             Palette(
-                bg = Color.parseColor("#F1F5F9"),
+                bg = Color.parseColor("#F4F7FB"),
                 card = Color.parseColor("#FFFFFF"),
+                cardHero = Color.parseColor("#F8FCFF"),
                 cardBorder = Color.parseColor("#E2E8F0"),
+                divider = Color.parseColor("#EDF2F7"),
                 text = Color.parseColor("#0F172A"),
                 textDim = Color.parseColor("#64748B"),
                 accent = Color.parseColor("#0284C7"),
                 accentSoft = Color.parseColor("#E0F2FE"),
+                accentMid = Color.parseColor("#7DD3FC"),
                 success = Color.parseColor("#059669"),
                 successSoft = Color.parseColor("#D1FAE5"),
                 warning = Color.parseColor("#D97706"),
                 warningSoft = Color.parseColor("#FEF3C7"),
                 danger = Color.parseColor("#DC2626"),
-                buttonBg = Color.parseColor("#E2E8F0"),
+                buttonBg = Color.parseColor("#EDF2F7"),
                 buttonText = Color.parseColor("#0F172A"),
                 trackBg = Color.parseColor("#E2E8F0"),
+                ripple = Color.parseColor("#22000000"),
             )
         }
     }
@@ -125,9 +140,10 @@ class MainActivity : Activity() {
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(24))
+            setPadding(dp(16), dp(14), dp(16), dp(28))
         }
         scrollView = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
             addView(content)
         }
         setContentView(scrollView)
@@ -169,44 +185,58 @@ class MainActivity : Activity() {
         }
 
         content.add(
-            label(getString(R.string.privacy), 12f, color = p.textDim)
-                .withMargins(top = dp(12), bottom = dp(8)),
+            label(getString(R.string.privacy), 12f, center = true, color = p.textDim)
+                .withMargins(top = dp(10), bottom = dp(8)),
         )
 
         scrollView.post { scrollView.scrollY = prevScroll }
     }
 
     private fun renderHeader(p: Palette, on: Boolean) {
-        val icon = ImageView(this).apply {
-            setImageResource(R.drawable.ic_drop)
-            setColorFilter(p.accent)
-            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
-                marginEnd = dp(10)
-            }
+        val iconWrap = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = roundedRect(p.accentSoft, dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) }
+            addView(
+                ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.ic_drop)
+                    setColorFilter(p.accent)
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                },
+            )
         }
-        val title = label(getString(R.string.app_name), 22f, bold = true, color = p.text).weighted()
-        val pill = TextView(this).apply {
-            text = getString(if (on) R.string.pill_on else R.string.pill_off)
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (on) p.success else p.textDim)
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+        val title = label(getString(R.string.app_name), 21f, bold = true, color = p.text).weighted()
+
+        val dot = View(this).apply {
+            background = roundedRect(if (on) p.success else p.textDim, dp(99))
+            layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(6) }
+        }
+        val pillText = label(
+            getString(if (on) R.string.pill_on else R.string.pill_off),
+            12f,
+            bold = true,
+            color = if (on) p.success else p.textDim,
+        )
+        val pill = row(dot, pillText).apply {
+            setPadding(dp(12), dp(6), dp(12), dp(6))
             background = roundedRect(if (on) p.successSoft else p.trackBg, dp(99))
         }
-        content.add(row(icon, title, pill).withMargins(bottom = dp(12)))
+        content.add(row(iconWrap, title, pill).withMargins(bottom = dp(14)))
     }
 
     private fun renderTabBar(p: Palette) {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = roundedRect(p.trackBg, dp(12))
+            background = roundedRect(p.trackBg, dp(14))
         }
         bar.addView(
-            smallButton(
+            pillButton(
                 getString(R.string.tab_hydration),
                 if (activeTab == Tab.HYDRATION) p.card else Color.TRANSPARENT,
                 if (activeTab == Tab.HYDRATION) p.text else p.textDim,
+                p.ripple,
+                radiusDp = 10,
             ) {
                 activeTab = Tab.HYDRATION
                 scrollView.scrollTo(0, 0)
@@ -214,17 +244,19 @@ class MainActivity : Activity() {
             }.weighted(endMargin = dp(4)),
         )
         bar.addView(
-            smallButton(
+            pillButton(
                 getString(R.string.tab_schedule),
                 if (activeTab == Tab.SCHEDULE) p.card else Color.TRANSPARENT,
                 if (activeTab == Tab.SCHEDULE) p.text else p.textDim,
+                p.ripple,
+                radiusDp = 10,
             ) {
                 activeTab = Tab.SCHEDULE
                 scrollView.scrollTo(0, 0)
                 render()
             }.weighted(),
         )
-        content.add(bar.withMargins(bottom = dp(12)))
+        content.add(bar.withMargins(bottom = dp(14)))
     }
 
     private fun renderStatusCard(
@@ -247,8 +279,9 @@ class MainActivity : Activity() {
             isSnoozed -> getString(R.string.snoozed_until, formatEpoch(settings.snoozeUntilMillis))
             else -> getString(R.string.status_on)
         }
-        c.add(label(statusTitle, 16f, bold = true, color = p.text))
 
+        val infoCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        infoCol.addView(label(statusTitle, 15f, bold = true, color = p.text))
         if (on) {
             val next = Scheduler.nextScheduled(this)
             val nextText = if (next != null) {
@@ -256,71 +289,70 @@ class MainActivity : Activity() {
             } else {
                 getString(R.string.next_reminder_none)
             }
-            c.add(label(nextText, 14f, color = p.accent).withMargins(top = dp(4)))
-
-            if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canScheduleExactAlarms(this)) {
-                val warnRow = row(
-                    label(getString(R.string.exact_alarm_warning), 12f, color = p.warning).weighted(endMargin = dp(8)),
-                    smallButton(getString(R.string.exact_alarm_fix), p.warningSoft, p.warning) {
-                        val intent = Intent(
-                            AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:$packageName"),
-                        )
-                        runCatching { startActivity(intent) }
-                    },
-                )
-                c.add(warnRow.withMargins(top = dp(8)))
-            }
+            infoCol.addView(label(nextText, 13f, color = p.accent).withMargins(top = dp(3)))
         }
 
-        val toggleBtn = actionButton(
+        val toggleBtn = pillButton(
             text = getString(if (on) R.string.action_turn_off else R.string.action_turn_on),
             bgColor = if (on) p.buttonBg else p.accent,
             textColor = if (on) p.buttonText else Color.WHITE,
+            rippleColor = p.ripple,
+            radiusDp = 99,
         ) { onToggle() }
-        c.add(toggleBtn.withMargins(top = dp(10)))
 
+        c.add(row(infoCol.weighted(endMargin = dp(10)), toggleBtn))
+
+        if (on && Build.VERSION.SDK_INT >= 31 && !Scheduler.canScheduleExactAlarms(this)) {
+            val warnRow = row(
+                label(getString(R.string.exact_alarm_warning), 12f, color = p.warning).weighted(endMargin = dp(8)),
+                pillButton(getString(R.string.exact_alarm_fix), p.warningSoft, p.warning, p.ripple, 99) {
+                    val intent = Intent(
+                        AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:$packageName"),
+                    )
+                    runCatching { startActivity(intent) }
+                },
+            )
+            c.add(warnRow.withMargins(top = dp(10)))
+        }
+
+        c.add(divider(p).withMargins(top = dp(12), bottom = dp(10)))
+
+        val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         if (on) {
-            val secondaryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             if (isPaused) {
-                secondaryRow.addView(
-                    smallButton(getString(R.string.action_resume), p.warningSoft, p.warning) {
+                actionRow.addView(
+                    pillButton(getString(R.string.action_resume), p.warningSoft, p.warning, p.ripple, 10) {
                         Scheduler.resume(this)
                         settings = store.load()
                         render()
                     }.weighted(endMargin = dp(8)),
                 )
             } else {
-                secondaryRow.addView(
-                    smallButton(getString(R.string.action_skip_next), p.buttonBg, p.buttonText) {
+                actionRow.addView(
+                    pillButton(getString(R.string.action_skip_next), p.buttonBg, p.buttonText, p.ripple, 10) {
                         Scheduler.skipNext(this)
                         settings = store.load()
                         render()
                     }.weighted(endMargin = dp(8)),
                 )
-                secondaryRow.addView(
-                    smallButton(getString(R.string.action_pause_today), p.buttonBg, p.buttonText) {
+                actionRow.addView(
+                    pillButton(getString(R.string.action_pause_today), p.buttonBg, p.buttonText, p.ripple, 10) {
                         Scheduler.pauseUntilTomorrow(this)
                         settings = store.load()
                         render()
                     }.weighted(endMargin = dp(8)),
                 )
             }
-            secondaryRow.addView(
-                smallButton(getString(R.string.action_test_notif), p.accentSoft, p.accent) {
-                    onTestNotification()
-                },
-            )
-            c.add(secondaryRow.withMargins(top = dp(8)))
-        } else {
-            c.add(
-                smallButton(getString(R.string.action_test_notif), p.accentSoft, p.accent) {
-                    onTestNotification()
-                }.withMargins(top = dp(8)),
-            )
         }
+        actionRow.addView(
+            pillButton(getString(R.string.action_test_notif), p.accentSoft, p.accent, p.ripple, 10) {
+                onTestNotification()
+            }.let { if (!on) it.weighted() else it },
+        )
+        c.add(actionRow)
 
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderHydrationCard(
@@ -328,132 +360,131 @@ class MainActivity : Activity() {
         today: LocalDate,
         records: Map<LocalDate, HydrationHistory.DayRecord>,
     ) {
-        val c = card(p)
+        val c = card(p, hero = true)
         val todayMl = records[today]?.ml ?: 0
         val goalMl = settings.goalMl
         val pct = ((todayMl * 100f) / goalMl).toInt().coerceAtLeast(0)
         val streak = HydrationHistory.currentStreak(records, today)
+        val goalMet = todayMl >= goalMl
 
-        val unitToggle = smallButton(
+        val unitToggle = pillButton(
             getString(if (settings.unit == VolumeUnit.ML) R.string.unit_ml else R.string.unit_oz),
             p.buttonBg,
             p.buttonText,
+            p.ripple,
+            radiusDp = 99,
         ) {
             val nextUnit = if (settings.unit == VolumeUnit.ML) VolumeUnit.OZ else VolumeUnit.ML
             update(settings.copy(unit = nextUnit))
+        }
+
+        val streakPill = TextView(this).apply {
+            text = getString(R.string.streak_days, streak)
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(if (streak > 0) p.success else p.textDim)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = roundedRect(if (streak > 0) p.successSoft else p.trackBg, dp(99))
         }
 
         c.add(
             row(
                 label(getString(R.string.section_hydration), 17f, bold = true, color = p.text).weighted(),
                 unitToggle.withMargins(end = dp(8)),
-                TextView(this).apply {
-                    text = getString(R.string.streak_days, streak)
-                    textSize = 12f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (streak > 0) p.success else p.textDim)
-                    setPadding(dp(10), dp(4), dp(10), dp(4))
-                    background = roundedRect(if (streak > 0) p.successSoft else p.trackBg, dp(99))
-                },
+                streakPill,
             ),
         )
 
-        c.add(
-            label(
-                getString(
-                    R.string.hydration_progress,
-                    HydrationUnits.formatVolume(todayMl, settings.unit),
-                    HydrationUnits.formatVolume(goalMl, settings.unit),
-                    pct,
-                ),
-                15f,
-                bold = true,
-                color = if (todayMl >= goalMl) p.success else p.accent,
-            ).withMargins(top = dp(8)),
-        )
-
-        val barContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = roundedRect(p.trackBg, dp(8))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(12),
-            ).apply { topMargin = dp(8) }
-        }
-        val fraction = (todayMl.toFloat() / goalMl).coerceIn(0f, 1f)
-        if (fraction > 0f) {
-            barContainer.addView(
-                View(this).apply {
-                    background = roundedRect(if (todayMl >= goalMl) p.success else p.accent, dp(8))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, fraction)
-                },
+        // Hero circular gauge
+        val ring = HydrationRingView(this).apply {
+            configure(
+                currentMl = todayMl,
+                goalMl = goalMl,
+                primary = HydrationUnits.formatVolume(todayMl, settings.unit),
+                secondary = "of ${HydrationUnits.formatVolume(goalMl, settings.unit)}",
+                pctLabel = "$pct%",
+                trackColor = p.trackBg,
+                ringColor = if (goalMet) p.success else p.accent,
+                primaryColor = p.text,
+                secondaryColor = p.textDim,
             )
+            layoutParams = LinearLayout.LayoutParams(dp(176), dp(176)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(8)
+            }
         }
-        if (fraction < 1f) {
-            barContainer.addView(
-                View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f - fraction)
-                },
-            )
-        }
-        c.add(barContainer)
+        c.addView(ring)
 
+        // Quick log pills
         val logRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         logRow.addView(
-            actionButton(
+            pillButton(
                 getString(R.string.add_fmt, HydrationUnits.formatVolume(settings.sipMl, settings.unit)),
                 p.accentSoft,
                 p.accent,
+                p.ripple,
+                radiusDp = 12,
             ) { logIntake(settings.sipMl) }.weighted(endMargin = dp(6)),
         )
         logRow.addView(
-            actionButton(
+            pillButton(
                 getString(R.string.add_fmt, HydrationUnits.formatVolume(settings.glassMl, settings.unit)),
                 p.accent,
                 Color.WHITE,
+                p.ripple,
+                radiusDp = 12,
             ) { logIntake(settings.glassMl) }.weighted(endMargin = dp(6)),
         )
         logRow.addView(
-            actionButton(
+            pillButton(
                 getString(R.string.add_fmt, HydrationUnits.formatVolume(settings.bottleMl, settings.unit)),
                 p.accentSoft,
                 p.accent,
+                p.ripple,
+                radiusDp = 12,
             ) { logIntake(settings.bottleMl) }.weighted(endMargin = dp(6)),
         )
         logRow.addView(
-            actionButton(
+            pillButton(
                 getString(R.string.undo_fmt, HydrationUnits.formatVolume(settings.glassMl, settings.unit)),
                 p.buttonBg,
                 p.buttonText,
+                p.ripple,
+                radiusDp = 12,
             ) { logIntake(-settings.glassMl) }.weighted(),
         )
-        c.add(logRow.withMargins(top = dp(12)))
+        c.add(logRow.withMargins(top = dp(6)))
+
+        c.add(divider(p).withMargins(top = dp(14), bottom = dp(12)))
 
         c.add(
             row(
-                smallButton("−", p.buttonBg, p.buttonText) { stepGoal(-HydrationHistory.GOAL_STEP_ML) },
+                pillButton("−", p.buttonBg, p.buttonText, p.ripple, 10) { stepGoal(-HydrationHistory.GOAL_STEP_ML) },
                 label(
                     getString(R.string.daily_goal_label, HydrationUnits.formatVolume(settings.goalMl, settings.unit)),
                     14f,
                     center = true,
+                    bold = true,
                     color = p.text,
                 ).weighted(),
-                smallButton("+", p.buttonBg, p.buttonText) { stepGoal(HydrationHistory.GOAL_STEP_ML) },
-            ).withMargins(top = dp(12)),
+                pillButton("+", p.buttonBg, p.buttonText, p.ripple, 10) { stepGoal(HydrationHistory.GOAL_STEP_ML) },
+            ),
         )
         c.add(
             row(
-                smallButton("−", p.buttonBg, p.buttonText) { stepGlass(-HydrationHistory.GLASS_STEP_ML) },
+                pillButton("−", p.buttonBg, p.buttonText, p.ripple, 10) { stepGlass(-HydrationHistory.GLASS_STEP_ML) },
                 label(
                     getString(R.string.glass_size_label, HydrationUnits.formatVolume(settings.glassMl, settings.unit)),
                     14f,
                     center = true,
+                    bold = true,
                     color = p.text,
                 ).weighted(),
-                smallButton("+", p.buttonBg, p.buttonText) { stepGlass(HydrationHistory.GLASS_STEP_ML) },
+                pillButton("+", p.buttonBg, p.buttonText, p.ripple, 10) { stepGlass(HydrationHistory.GLASS_STEP_ML) },
             ).withMargins(top = dp(8)),
         )
 
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderHistoryCard(
@@ -463,58 +494,38 @@ class MainActivity : Activity() {
     ) {
         val c = card(p)
         c.add(label(getString(R.string.section_history), 17f, bold = true, color = p.text))
-        c.add(label(getString(R.string.last_7_days), 13f, color = p.textDim).withMargins(top = dp(4)))
+        c.add(label(getString(R.string.last_7_days), 13f, color = p.textDim).withMargins(top = dp(3)))
 
         val last7 = HydrationHistory.recentDays(records, today, 7, settings.goalMl)
-        val maxVal = maxOf(settings.goalMl, last7.maxOfOrNull { it.ml } ?: settings.goalMl).coerceAtLeast(1)
+        val chart = WeeklyChartView(this).apply {
+            configure(
+                days = last7,
+                today = today,
+                goalMl = settings.goalMl,
+                trackColor = p.trackBg,
+                accentColor = p.accent,
+                successColor = p.success,
+                dimColor = p.textDim,
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(116),
+            ).apply { topMargin = dp(8) }
+        }
+        c.addView(chart)
 
-        val chartRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
-        }
-        val chartHeight = dp(64)
-        last7.forEach { rec ->
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-            }
-            val barH = if (rec.ml == 0) dp(4) else ((rec.ml.toFloat() / maxVal) * chartHeight).toInt().coerceAtLeast(dp(6))
-            val barColor = when {
-                rec.ml == 0 -> p.trackBg
-                rec.ml >= rec.goalMl -> p.success
-                else -> p.accent
-            }
-            col.addView(
-                View(this).apply {
-                    background = roundedRect(barColor, dp(4))
-                    layoutParams = LinearLayout.LayoutParams(dp(18), barH)
-                },
-            )
-            val dayInitial = rec.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
-            col.addView(
-                label(
-                    dayInitial,
-                    11f,
-                    center = true,
-                    bold = rec.date == today,
-                    color = if (rec.date == today) p.accent else p.textDim,
-                ).withMargins(top = dp(4)),
-            )
-            chartRow.addView(col.weighted())
-        }
-        c.add(chartRow.withMargins(top = dp(10)))
+        c.add(divider(p).withMargins(top = dp(14), bottom = dp(12)))
 
         // Monthly Calendar Heatmap
-        c.add(label(getString(R.string.month_calendar), 13f, color = p.textDim).withMargins(top = dp(16)))
+        c.add(label(getString(R.string.month_calendar), 13f, color = p.textDim))
         val monthTitle = "${calendarMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${calendarMonth.year}"
         c.add(
             row(
-                smallButton("◀", p.buttonBg, p.buttonText) {
+                pillButton("◀", p.buttonBg, p.buttonText, p.ripple, 10) {
                     calendarMonth = calendarMonth.minusMonths(1)
                     render()
                 },
                 label(monthTitle, 15f, center = true, bold = true, color = p.text).weighted(),
-                smallButton("▶", p.buttonBg, p.buttonText) {
+                pillButton("▶", p.buttonBg, p.buttonText, p.ripple, 10) {
                     if (calendarMonth.isBefore(YearMonth.from(today))) {
                         calendarMonth = calendarMonth.plusMonths(1)
                         render()
@@ -526,14 +537,14 @@ class MainActivity : Activity() {
         val dowHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         DayOfWeek.entries.forEach { dow ->
             dowHeader.addView(
-                label(dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()), 11f, center = true, color = p.textDim)
+                label(dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()), 11f, center = true, bold = true, color = p.textDim)
                     .weighted(),
             )
         }
-        c.add(dowHeader.withMargins(top = dp(8)))
+        c.add(dowHeader.withMargins(top = dp(10)))
 
         val monthDays = HydrationHistory.monthDays(records, calendarMonth.year, calendarMonth.monthValue, settings.goalMl)
-        val firstOffset = monthDays.first().date.dayOfWeek.value - 1 // Mon=0..Sun=6
+        val firstOffset = monthDays.first().date.dayOfWeek.value - 1
         val cells = List(firstOffset) { null } + monthDays
         cells.chunked(7).forEach { week ->
             val weekRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -543,15 +554,17 @@ class MainActivity : Activity() {
                     weekRow.addView(View(this).weighted())
                 } else {
                     val isFuture = rec.date.isAfter(today)
+                    val ratio = if (rec.goalMl > 0) rec.ml.toFloat() / rec.goalMl else 0f
                     val cellBg = when {
                         isFuture -> Color.TRANSPARENT
                         rec.ml == 0 -> p.trackBg
-                        rec.ml >= rec.goalMl -> p.success
+                        ratio >= 1f -> p.success
+                        ratio >= 0.5f -> p.accentMid
                         else -> p.accentSoft
                     }
                     val cellText = when {
                         isFuture -> p.textDim
-                        rec.ml >= rec.goalMl -> Color.WHITE
+                        ratio >= 1f -> Color.WHITE
                         else -> p.text
                     }
                     val cell = TextView(this).apply {
@@ -562,21 +575,21 @@ class MainActivity : Activity() {
                         if (rec.date == today) setTypeface(typeface, Typeface.BOLD)
                         background = GradientDrawable().apply {
                             setColor(cellBg)
-                            cornerRadius = dp(6).toFloat()
-                            if (rec.date == today) setStroke(dp(1), p.accent)
+                            cornerRadius = dp(8).toFloat()
+                            if (rec.date == today) setStroke(dp(1) + 1, p.accent)
                         }
-                        setPadding(0, dp(6), 0, dp(6))
+                        setPadding(0, dp(7), 0, dp(7))
                         if (!isFuture) {
                             setOnClickListener { showEditDayDialog(rec) }
                         }
                     }
-                    weekRow.addView(
-                        cell.weighted(startMargin = dp(2), endMargin = dp(2)),
-                    )
+                    weekRow.addView(cell.weighted(startMargin = dp(2), endMargin = dp(2)))
                 }
             }
             c.add(weekRow.withMargins(top = dp(4)))
         }
+
+        c.add(divider(p).withMargins(top = dp(14), bottom = dp(12)))
 
         val stats = HydrationHistory.lifetimeStats(records, today)
         val statRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -588,7 +601,7 @@ class MainActivity : Activity() {
             statTile(p, getString(R.string.stat_days_met), getString(R.string.days_value, stats.daysGoalMet))
                 .weighted(),
         )
-        c.add(statRow1.withMargins(top = dp(14)))
+        c.add(statRow1)
 
         val statRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         statRow2.addView(
@@ -602,10 +615,12 @@ class MainActivity : Activity() {
         c.add(statRow2.withMargins(top = dp(8)))
 
         c.add(
-            smallButton(
+            pillButton(
                 getString(if (showYearlyBreakdown) R.string.hide_yearly else R.string.show_yearly),
                 p.buttonBg,
                 p.buttonText,
+                p.ripple,
+                10,
             ) {
                 showYearlyBreakdown = !showYearlyBreakdown
                 render()
@@ -638,33 +653,33 @@ class MainActivity : Activity() {
             }
         }
 
-        // Export / Import CSV
         val backupRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         backupRow.addView(
-            smallButton(getString(R.string.export_csv), p.accentSoft, p.accent) { launchExportCsv() }
+            pillButton(getString(R.string.export_csv), p.accentSoft, p.accent, p.ripple, 10) { launchExportCsv() }
                 .weighted(endMargin = dp(8)),
         )
         backupRow.addView(
-            smallButton(getString(R.string.import_csv), p.buttonBg, p.buttonText) { launchImportCsv() }
+            pillButton(getString(R.string.import_csv), p.buttonBg, p.buttonText, p.ripple, 10) { launchImportCsv() }
                 .weighted(),
         )
-        c.add(backupRow.withMargins(top = dp(12)))
+        c.add(backupRow.withMargins(top = dp(10)))
 
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderHoursCard(p: Palette) {
         val c = card(p)
         c.add(label(getString(R.string.section_hours), 17f, bold = true, color = p.text))
-        c.add(label(getString(R.string.hours_overnight_hint), 13f, color = p.textDim).withMargins(top = dp(4)))
+        c.add(label(getString(R.string.hours_overnight_hint), 13f, color = p.textDim).withMargins(top = dp(3)))
         c.add(
             row(
                 label(getString(R.string.from), 14f, color = p.textDim).withMargins(end = dp(8)),
                 timeButton(p, settings.start) { update(settings.copy(start = it), activeHoursCheck = it to settings.end) },
                 label(getString(R.string.to), 14f, color = p.textDim).withMargins(start = dp(12), end = dp(8)),
                 timeButton(p, settings.end) { update(settings.copy(end = it), activeHoursCheck = settings.start to it) },
-            ).withMargins(top = dp(10)),
+            ).withMargins(top = dp(12)),
         )
+        c.add(divider(p).withMargins(top = dp(14), bottom = dp(10)))
         c.add(
             Switch(this).apply {
                 setText(R.string.stop_when_goal)
@@ -674,9 +689,9 @@ class MainActivity : Activity() {
                 setOnCheckedChangeListener { _, checked ->
                     update(settings.copy(stopWhenGoalReached = checked))
                 }
-            }.withMargins(top = dp(12)),
+            },
         )
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderWeekendCard(p: Palette) {
@@ -690,10 +705,12 @@ class MainActivity : Activity() {
         ).forEachIndexed { idx, (mode, labelRes) ->
             val selected = settings.weekendMode == mode
             modeRow.addView(
-                smallButton(
+                pillButton(
                     getString(labelRes),
                     if (selected) p.accent else p.buttonBg,
                     if (selected) Color.WHITE else p.buttonText,
+                    p.ripple,
+                    10,
                 ) {
                     update(settings.copy(weekendMode = mode))
                 }.weighted(endMargin = if (idx < 2) dp(6) else 0),
@@ -712,38 +729,62 @@ class MainActivity : Activity() {
                     timeButton(p, settings.weekendEnd) {
                         update(settings.copy(weekendEnd = it), activeHoursCheck = settings.weekendStart to it)
                     },
-                ).withMargins(top = dp(10)),
+                ).withMargins(top = dp(12)),
             )
         }
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderIntervalCard(p: Palette) {
         val c = card(p)
         c.add(label(getString(R.string.section_interval), 17f, bold = true, color = p.text))
+        val intervalLabel = label(
+            getString(R.string.interval_value, formatDuration(settings.interval)),
+            16f,
+            center = true,
+            bold = true,
+            color = p.accent,
+        )
         c.add(
             row(
-                smallButton("−", p.buttonBg, p.buttonText) { stepInterval(-Schedule.INTERVAL_STEP) },
-                label(
-                    getString(R.string.interval_value, formatDuration(settings.interval)),
-                    16f,
-                    center = true,
-                    bold = true,
-                    color = p.text,
-                ).weighted(),
-                smallButton("+", p.buttonBg, p.buttonText) { stepInterval(Schedule.INTERVAL_STEP) },
+                pillButton("−", p.buttonBg, p.buttonText, p.ripple, 10) { stepInterval(-Schedule.INTERVAL_STEP) },
+                intervalLabel.weighted(),
+                pillButton("+", p.buttonBg, p.buttonText, p.ripple, 10) { stepInterval(Schedule.INTERVAL_STEP) },
             ).withMargins(top = dp(10)),
         )
-        content.add(c.withMargins(bottom = dp(12)))
+        val steps = (Schedule.MAX_INTERVAL - Schedule.MIN_INTERVAL) / Schedule.INTERVAL_STEP
+        val seek = SeekBar(this).apply {
+            max = steps
+            progress = ((settings.interval - Schedule.MIN_INTERVAL) / Schedule.INTERVAL_STEP).coerceIn(0, steps)
+            progressTintList = ColorStateList.valueOf(p.accent)
+            thumbTintList = ColorStateList.valueOf(p.accent)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, prog: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        val mins = Schedule.MIN_INTERVAL + prog * Schedule.INTERVAL_STEP
+                        intervalLabel.text = getString(R.string.interval_value, formatDuration(mins))
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {
+                    val prog = sb?.progress ?: return
+                    val mins = Schedule.MIN_INTERVAL + prog * Schedule.INTERVAL_STEP
+                    update(settings.copy(interval = mins))
+                }
+            })
+        }
+        c.add(seek.withMargins(top = dp(10)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun renderMealsCard(p: Palette) {
         val c = card(p)
         c.add(label(getString(R.string.section_meals), 17f, bold = true, color = p.text))
-        c.add(label(getString(R.string.meals_hint), 13f, color = p.textDim).withMargins(top = dp(4)))
+        c.add(label(getString(R.string.meals_hint), 13f, color = p.textDim).withMargins(top = dp(3)))
         mealRow(c, p, R.string.lunch, settings.lunch) { update(settings.copy(lunch = it), mealRange = it.start to it.end) }
+        c.add(divider(p).withMargins(top = dp(12)))
         mealRow(c, p, R.string.dinner, settings.dinner) { update(settings.copy(dinner = it), mealRange = it.start to it.end) }
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     private fun mealRow(container: LinearLayout, p: Palette, name: Int, meal: Meal, onChange: (Meal) -> Unit) {
@@ -763,7 +804,7 @@ class MainActivity : Activity() {
                     timeButton(p, meal.start) { onChange(meal.copy(start = it)) },
                     label(getString(R.string.to), 14f, color = p.textDim).withMargins(start = dp(12), end = dp(8)),
                     timeButton(p, meal.end) { onChange(meal.copy(end = it)) },
-                ).withMargins(top = dp(6)),
+                ).withMargins(top = dp(8)),
             )
         }
     }
@@ -771,7 +812,7 @@ class MainActivity : Activity() {
     private fun renderCustomCard(p: Palette) {
         val c = card(p)
         c.add(label(getString(R.string.section_custom), 17f, bold = true, color = p.text))
-        c.add(label(getString(R.string.custom_hint), 13f, color = p.textDim).withMargins(top = dp(4)))
+        c.add(label(getString(R.string.custom_hint), 13f, color = p.textDim).withMargins(top = dp(3)))
         if (settings.custom.isEmpty()) {
             c.add(label(getString(R.string.custom_none), 14f, color = p.textDim).withMargins(top = dp(8)))
         }
@@ -779,18 +820,18 @@ class MainActivity : Activity() {
             c.add(
                 row(
                     label(formatTime(minute), 16f, bold = true, color = p.text).weighted(),
-                    smallButton(getString(R.string.remove), p.buttonBg, p.danger) {
+                    pillButton(getString(R.string.remove), p.buttonBg, p.danger, p.ripple, 10) {
                         update(settings.copy(custom = settings.custom - minute))
                     },
                 ).withMargins(top = dp(8)),
             )
         }
         c.add(
-            actionButton(getString(R.string.add_reminder), p.accentSoft, p.accent) {
+            pillButton(getString(R.string.add_reminder), p.accentSoft, p.accent, p.ripple, 12) {
                 addCustom()
             }.withMargins(top = dp(12)),
         )
-        content.add(c.withMargins(bottom = dp(12)))
+        content.add(c.withMargins(bottom = dp(14)))
     }
 
     // ---- actions ---------------------------------------------------------------------------
@@ -979,20 +1020,25 @@ class MainActivity : Activity() {
 
     // ---- view helpers ----------------------------------------------------------------------
 
-    private fun card(p: Palette) = LinearLayout(this).apply {
+    private fun card(p: Palette, hero: Boolean = false) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         background = GradientDrawable().apply {
-            setColor(p.card)
-            cornerRadius = dp(16).toFloat()
+            setColor(if (hero) p.cardHero else p.card)
+            cornerRadius = dp(18).toFloat()
             setStroke(dp(1), p.cardBorder)
         }
+    }
+
+    private fun divider(p: Palette) = View(this).apply {
+        setBackgroundColor(p.divider)
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
     }
 
     private fun statTile(p: Palette, title: String, value: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
-        background = roundedRect(p.trackBg, dp(10))
+        background = roundedRect(p.trackBg, dp(12))
         addView(label(title, 12f, color = p.textDim))
         addView(label(value, 16f, bold = true, color = p.text).withMargins(top = dp(2)))
     }
@@ -1002,27 +1048,28 @@ class MainActivity : Activity() {
         cornerRadius = radiusPx.toFloat()
     }
 
-    private fun actionButton(text: String, bgColor: Int, textColor: Int, onClick: () -> Unit) = Button(this).apply {
+    private fun pillButton(
+        text: String,
+        bgColor: Int,
+        textColor: Int,
+        rippleColor: Int,
+        radiusDp: Int = 10,
+        onClick: () -> Unit,
+    ) = Button(this).apply {
         this.text = text
         isAllCaps = false
         textSize = 13f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(textColor)
-        background = roundedRect(bgColor, dp(10))
-        setPadding(dp(8), dp(10), dp(8), dp(10))
-        minimumHeight = dp(42)
-        setOnClickListener { onClick() }
-    }
-
-    private fun smallButton(text: String, bgColor: Int, textColor: Int, onClick: () -> Unit) = Button(this).apply {
-        this.text = text
-        isAllCaps = false
-        textSize = 13f
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(textColor)
-        background = roundedRect(bgColor, dp(8))
-        setPadding(dp(12), dp(6), dp(12), dp(6))
-        minimumHeight = dp(36)
+        stateListAnimator = null
+        elevation = 0f
+        background = RippleDrawable(
+            ColorStateList.valueOf(rippleColor),
+            roundedRect(bgColor, dp(radiusDp)),
+            null,
+        )
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        minimumHeight = dp(38)
         minWidth = dp(44)
         setOnClickListener { onClick() }
     }
@@ -1035,7 +1082,7 @@ class MainActivity : Activity() {
     }
 
     private fun timeButton(p: Palette, minute: Int, onPicked: (Int) -> Unit) =
-        smallButton(formatTime(minute), p.buttonBg, p.buttonText) {
+        pillButton(formatTime(minute), p.buttonBg, p.buttonText, p.ripple, 10) {
             pickTime(minute, onPicked)
         }
 
