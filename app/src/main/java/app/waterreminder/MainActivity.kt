@@ -390,7 +390,7 @@ class MainActivity : Activity() {
         c.add(
             row(
                 label(getString(R.string.section_hydration), 17f, bold = true, color = p.text).weighted(),
-                unitToggle.withMargins(end = dp(8)),
+                unitToggle.withRowMargins(end = dp(8)),
                 streakPill,
             ),
         )
@@ -673,9 +673,9 @@ class MainActivity : Activity() {
         c.add(label(getString(R.string.hours_overnight_hint), 13f, color = p.textDim).withMargins(top = dp(3)))
         c.add(
             row(
-                label(getString(R.string.from), 14f, color = p.textDim).withMargins(end = dp(8)),
+                label(getString(R.string.from), 14f, color = p.textDim).withRowMargins(end = dp(8)),
                 timeButton(p, settings.start) { update(settings.copy(start = it), activeHoursCheck = it to settings.end) },
-                label(getString(R.string.to), 14f, color = p.textDim).withMargins(start = dp(12), end = dp(8)),
+                label(getString(R.string.to), 14f, color = p.textDim).withRowMargins(start = dp(12), end = dp(8)),
                 timeButton(p, settings.end) { update(settings.copy(end = it), activeHoursCheck = settings.start to it) },
             ).withMargins(top = dp(12)),
         )
@@ -721,11 +721,11 @@ class MainActivity : Activity() {
         if (settings.weekendMode == WeekendMode.CUSTOM) {
             c.add(
                 row(
-                    label(getString(R.string.from), 14f, color = p.textDim).withMargins(end = dp(8)),
+                    label(getString(R.string.from), 14f, color = p.textDim).withRowMargins(end = dp(8)),
                     timeButton(p, settings.weekendStart) {
                         update(settings.copy(weekendStart = it), activeHoursCheck = it to settings.weekendEnd)
                     },
-                    label(getString(R.string.to), 14f, color = p.textDim).withMargins(start = dp(12), end = dp(8)),
+                    label(getString(R.string.to), 14f, color = p.textDim).withRowMargins(start = dp(12), end = dp(8)),
                     timeButton(p, settings.weekendEnd) {
                         update(settings.copy(weekendEnd = it), activeHoursCheck = settings.weekendStart to it)
                     },
@@ -800,9 +800,9 @@ class MainActivity : Activity() {
         if (meal.enabled) {
             container.add(
                 row(
-                    label(getString(R.string.from), 14f, color = p.textDim).withMargins(end = dp(8)),
+                    label(getString(R.string.from), 14f, color = p.textDim).withRowMargins(end = dp(8)),
                     timeButton(p, meal.start) { onChange(meal.copy(start = it)) },
-                    label(getString(R.string.to), 14f, color = p.textDim).withMargins(start = dp(12), end = dp(8)),
+                    label(getString(R.string.to), 14f, color = p.textDim).withRowMargins(start = dp(12), end = dp(8)),
                     timeButton(p, meal.end) { onChange(meal.copy(end = it)) },
                 ).withMargins(top = dp(8)),
             )
@@ -1068,9 +1068,12 @@ class MainActivity : Activity() {
             roundedRect(bgColor, dp(radiusDp)),
             null,
         )
-        setPadding(dp(12), dp(8), dp(12), dp(8))
-        minimumHeight = dp(38)
-        minWidth = dp(44)
+        setPadding(dp(10), dp(7), dp(10), dp(7))
+        minimumHeight = dp(36)
+        minHeight = dp(36)
+        minimumWidth = dp(38)
+        minWidth = dp(38)
+        maxLines = 1
         setOnClickListener { onClick() }
     }
 
@@ -1148,6 +1151,23 @@ class MainActivity : Activity() {
         val existing = layoutParams
         val lp = if (existing is LinearLayout.LayoutParams) existing else LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+        lp.marginStart = start
+        lp.topMargin = top
+        lp.marginEnd = end
+        lp.bottomMargin = bottom
+        layoutParams = lp
+    }
+
+    private fun <V : View> V.withRowMargins(
+        start: Int = 0,
+        top: Int = 0,
+        end: Int = 0,
+        bottom: Int = 0,
+    ): V = apply {
+        val existing = layoutParams
+        val lp = if (existing is LinearLayout.LayoutParams) existing else LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         )
         lp.marginStart = start
         lp.topMargin = top
